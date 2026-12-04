@@ -425,8 +425,13 @@ function renderPicker(st,el){
     h+=`<h1>Swap ${esc(cur?cur.name:'')}</h1><h2>Closest matches</h2>`;
     if(!cur||!cur.muscle.length)h+='<div class="dim small">Add muscle / movement tags to this exercise to get suggestions.</div>';
     else{
-      const sug=S.exercises.filter(e=>e.id!==cur.id&&!day.ex.includes(e.id)).map(e=>({e,n:e.muscle.filter(t=>cur.muscle.includes(t)).length})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n||a.e.name.localeCompare(b.e.name)).slice(0,10);
-      h+=sug.length?sug.map(x=>`<div class="item" data-act="pick" data-ex="${x.e.id}"><div class="row"><div class="name grow">${esc(x.e.name)}</div><span class="small ${x.n===cur.muscle.length?'':'dim'}">${x.n}/${cur.muscle.length} tags</span></div><div class="tags">${tagChips(x.e)}</div></div>`).join(''):'<div class="dim small">No other exercises share these tags yet.</div>';
+      const LEN=['lengthened','shortened','neutral'];
+      const sug=S.exercises.filter(e=>e.id!==cur.id&&!day.ex.includes(e.id)).map(e=>{
+        const shared=e.muscle.filter(t=>cur.muscle.includes(t));
+        const u=new Set([...cur.muscle,...e.muscle]).size;
+        return{e,n:shared.length,u,core:shared.filter(t=>!LEN.includes(t)).length};
+      }).filter(x=>x.core>0).sort((a,b)=>b.n/b.u-a.n/a.u||b.core-a.core||b.n-a.n||a.e.name.localeCompare(b.e.name)).slice(0,10);
+      h+=sug.length?sug.map(x=>`<div class="item" data-act="pick" data-ex="${x.e.id}"><div class="row"><div class="name grow">${esc(x.e.name)}</div><span class="small ${x.n===x.u?'':'dim'}">${x.n===x.u?'exact match':x.n+'/'+x.u+' tags'}</span></div><div class="tags">${tagChips(x.e)}</div></div>`).join(''):'<div class="dim small">No other exercises share these tags yet.</div>';
     }
     h+='<h2>All exercises</h2>';
   }else h+=`<h1>Add to ${esc(day.name)}</h1>`;
@@ -461,7 +466,7 @@ function renderEditor(st,el){
   el.innerHTML=`<div class="shead"><button class="sm ghost" data-act="close">‹ Cancel</button><div class="grow"></div><button class="sm pri" data-act="saveEx">Save</button></div>
   <h1>${st.id?'Edit exercise':'New exercise'}</h1>
   <input id="exName" placeholder="Name, the way you'd search it" value="${esc(st.name)}" autocomplete="off">
-  ${sec('muscle','Muscle / movement tags','biceps, lengthened, shortened… These drive swap suggestions.')}
+  ${sec('muscle','Muscle / movement / length tags','biceps, vertical, lengthened… These drive swap suggestions.')}
   ${sec('equip','Equipment tags','cable, dumbbell, machine… Filter only.')}
   ${st.id?'<button class="wide danger mt" style="margin-top:28px" data-act="delEx">Delete exercise</button>':''}`;
   el.querySelector('#exName').addEventListener('input',ev=>st.name=ev.target.value);
